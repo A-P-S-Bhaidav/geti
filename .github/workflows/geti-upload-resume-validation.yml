@@ -18,14 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24.2.0'
       - name: Verify source and install pinned dependencies
         run: |
-          test "$(git rev-parse HEAD^)" = 'e31c16b0a585cd5ca8802317ce940480270f5639'
+          test "$(git rev-parse HEAD~2)" = 'e31c16b0a585cd5ca8802317ce940480270f5639'
           checked_files=(
             application/ui/src/api/tus-upload.ts
             application/ui/src/api/tus-upload.test.ts
@@ -44,9 +44,9 @@ jobs:
           npm run build:api
       - name: Reproduce on the unchanged implementation
         run: |
-          git show HEAD^:application/ui/src/api/tus-upload.ts > src/api/tus-upload.ts
+          git show e31c16b0a585cd5ca8802317ce940480270f5639:application/ui/src/api/tus-upload.ts > src/api/tus-upload.ts
           rc=0
-          npm run test:unit -- src/api/tus-upload.test.ts --reporter=agent > "$RUNNER_TEMP/geti-upstream-regression.log" 2>&1 || rc=$?
+          npm run test:unit -- src/api/tus-upload.test.ts --reporter=md > "$RUNNER_TEMP/geti-upstream-regression.log" 2>&1 || rc=$?
           git show HEAD:application/ui/src/api/tus-upload.ts > src/api/tus-upload.ts
           cat "$RUNNER_TEMP/geti-upstream-regression.log"
           test "$rc" -eq 1
@@ -54,9 +54,9 @@ jobs:
           grep -q '"passedTests": 7' "$RUNNER_TEMP/geti-upstream-regression.log"
           grep -q 'resumes the most recent interrupted transfer of the same file' "$RUNNER_TEMP/geti-upstream-regression.log"
       - name: Run the focused API tests
-        run: npm run test:unit -- src/api/ --reporter=agent
+        run: npm run test:unit -- src/api/ --reporter=md
       - name: Run the full UI unit suite with coverage
-        run: npm run test:unit:coverage -- --reporter=agent
+        run: npm run test:unit:coverage -- --reporter=md
       - name: Check format, lint, types, and import cycles
         run: |
           npm run format:check
