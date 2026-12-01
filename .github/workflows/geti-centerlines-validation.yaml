@@ -1,0 +1,68 @@
+name: Geti paste offset validation
+
+on:
+  push:
+    branches: [test/ci/verify-geti-paste-offset-centerlines-20261201]
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    if: github.repository == 'A-P-S-Bhaidav/geti'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: application/ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.2.0'
+      - name: Verify exact source and install pinned dependencies
+        run: |
+          test "$(git rev-parse HEAD^)" = '1b01f6baa794060d29b92101a681502383da77ad'
+          checked_files=(
+            application/ui/src/modules/annotator/copy-paste/utils.ts
+            application/ui/src/modules/annotator/copy-paste/utils.test.ts
+          )
+          cd "$GITHUB_WORKSPACE"
+          for candidate_file in "${checked_files[@]}"; do
+            git hash-object "$candidate_file"
+          done | diff - .geti-validation/source-blobs.txt
+          test "$(sha256sum .geti-validation/openapi-spec.json | cut -d ' ' -f1)" = '0ac5e7f66d51042371a626ca30a6d29e5871ae1f4509ce180a6619899f0ecc8d'
+          cp .geti-validation/openapi-spec.json application/ui/src/api/openapi-spec.json
+          cd application/ui
+          npm install --global npm@11.14.0 --no-fund --no-audit
+          test "$(npm --version)" = 11.14.0
+          npm ci
+          npm run build:api
+      - name: Reproduce the regression on the previous implementation
+        run: |
+          git show HEAD^:application/ui/src/modules/annotator/copy-paste/utils.ts > src/modules/annotator/copy-paste/utils.ts
+          rc=0
+          npm run test:unit -- src/modules/annotator/copy-paste/utils.test.ts --reporter=agent > "$RUNNER_TEMP/geti-baseline.log" 2>&1 || rc=$?
+          git show HEAD:application/ui/src/modules/annotator/copy-paste/utils.ts > src/modules/annotator/copy-paste/utils.ts
+          cat "$RUNNER_TEMP/geti-baseline.log"
+          test "$rc" -eq 1
+          grep -Fq '"failedTests": 2' "$RUNNER_TEMP/geti-baseline.log"
+          grep -Fq 'translates ' "$RUNNER_TEMP/geti-baseline.log"
+      - name: Run the focused regression and related tests
+        run: npm run test:unit -- src/modules/annotator/copy-paste --reporter=agent
+
+      - name: Run UI unit coverage on Linux
+        run: npm run test:unit:coverage -- --reporter=agent
+      - name: Check formatting, lint, TypeScript and import cycles
+        run: |
+          npm run format:check
+          npm run lint
+          npm run type-check
+          npm_config_yes=true npm run cyclic-deps-check
+      - name: Build web and Tauri assets
+        run: |
+          npm run build
+          npm run build:tauri
