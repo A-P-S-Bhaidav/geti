@@ -18,14 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24.2.0'
       - name: Verify exact source and install pinned dependencies
         run: |
-          test "$(git rev-parse HEAD^)" = '5bcfe707a1c867c2138aca777934ae02bd643e25'
+          test "$(git rev-parse HEAD^^)" = '5bcfe707a1c867c2138aca777934ae02bd643e25'
           checked_files=(
             application/ui/src/features/jobs/jobs-dialog/job-row/running-job-row.component.tsx
             application/ui/src/features/jobs/jobs-dialog/job-row/running-job-row.component.test.tsx
@@ -43,16 +43,16 @@ jobs:
           npm run build:api
       - name: Reproduce the regression on the previous implementation
         run: |
-          git show HEAD^:application/ui/src/features/jobs/jobs-dialog/job-row/running-job-row.component.tsx > src/features/jobs/jobs-dialog/job-row/running-job-row.component.tsx
+          git show 5bcfe707a1c867c2138aca777934ae02bd643e25:application/ui/src/features/jobs/jobs-dialog/job-row/running-job-row.component.tsx > src/features/jobs/jobs-dialog/job-row/running-job-row.component.tsx
           rc=0
-          npm run test:unit -- src/features/jobs/jobs-dialog/job-row/running-job-row.component.test.tsx --reporter=agent > "$RUNNER_TEMP/geti-baseline.log" 2>&1 || rc=$?
+          npm run test:unit -- src/features/jobs/jobs-dialog/job-row/running-job-row.component.test.tsx --reporter=md > "$RUNNER_TEMP/geti-baseline.log" 2>&1 || rc=$?
           git show HEAD:application/ui/src/features/jobs/jobs-dialog/job-row/running-job-row.component.tsx > src/features/jobs/jobs-dialog/job-row/running-job-row.component.tsx
           cat "$RUNNER_TEMP/geti-baseline.log"
           test "$rc" -eq 1
           grep -Fq '"failedTests": 1' "$RUNNER_TEMP/geti-baseline.log"
           grep -Fq 'updates elapsed time without rerendering the job actions' "$RUNNER_TEMP/geti-baseline.log"
       - name: Run the focused regression and related tests
-        run: npm run test:unit -- src/features/jobs src/hooks/api/jobs --reporter=agent
+        run: npm run test:unit -- src/features/jobs src/hooks/api/jobs --reporter=md
 
       - name: Check formatting, lint, TypeScript and import cycles
         run: |
