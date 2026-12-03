@@ -45,6 +45,6 @@ jobs:
           PRE_COMMIT_NO_CONCURRENCY: '1'
           RAYON_NUM_THREADS: '4'
         run: |
-          git lfs fetch origin refs/heads/test/ci/verify-anomalib-main-sync-20261203 --include='*.ipynb'
+          git lfs fetch origin HEAD --include='*.ipynb'
           git lfs checkout '*.ipynb'
           uv tool run --from prek==0.5.7 prek run --config .pre-commit-config.yaml --all-files
