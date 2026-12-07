@@ -1,7 +1,7 @@
 name: Anomalib Linux validation
 on:
   push:
-    branches: [test/ci/verify-anomalib-sync-20261203]
+    branches: [test/ci/verify-anomalib-2-9-0-sync]
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: A-P-S-Bhaidav/anomalib
-          ref: 015b878ca26c1081f9853b0cd4246a419c7da19e
+          ref: ca212672b10cafabe5fc591d7d7cd5fcc2f977cb
           path: anomalib-evidence
           fetch-depth: 0
           persist-credentials: false
@@ -32,7 +32,7 @@ jobs:
           python-version: '3.11'
       - name: Set up the frozen Linux CPU environment
         run: |
-          test "$(git rev-parse HEAD)" = '015b878ca26c1081f9853b0cd4246a419c7da19e'
+          test "$(git rev-parse HEAD)" = 'ca212672b10cafabe5fc591d7d7cd5fcc2f977cb'
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg
           python -m pip install uv==0.13.7
